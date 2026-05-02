@@ -39,173 +39,73 @@ if (menuToggle && mobileMenu) {
   });
 }
 
-// ==================== Page Transition ====================
-function navigateTo(url) {
-  const transition = document.getElementById('page-transition');
-  if (transition) {
-    transition.classList.add('active');
-    setTimeout(() => {
-      window.location.href = url;
-    }, 500);
-  } else {
-    window.location.href = url;
-  }
-}
-
-// ==================== Sequential Page Navigation ====================
-const currentPage = document.body.dataset.page || 'home';
-const currentIndex = PAGES_ORDER.findIndex(p => p.url.replace('.html','') === currentPage || (currentPage === 'home' && p.url === 'index.html'));
-const nextPage = currentIndex < PAGES_ORDER.length - 1 ? PAGES_ORDER[currentIndex + 1] : null;
-const prevPage = currentIndex > 0 ? PAGES_ORDER[currentIndex - 1] : null;
-
+// ==================== الانتقال بأنيميشن نزولي ====================
 let isTransitioning = false;
-let scrollLockReleased = false;
 
-// عرض المؤشرات
-const nextHint = document.querySelector('.next-page-hint');
-const prevHint = document.querySelector('.prev-page-hint');
-const nextHintLabel = document.querySelector('.next-page-hint-label');
-const prevHintLabel = document.querySelector('.prev-page-hint-label');
-
-if (nextPage && nextHintLabel) {
-  nextHintLabel.textContent = `التالي: ${nextPage.label}`;
-}
-if (prevPage && prevHintLabel) {
-  prevHintLabel.textContent = `السابق: ${prevPage.label}`;
-}
-
-// ==================== كشف وصول النهاية ====================
-function checkScrollEdges() {
+function navigateTo(url) {
   if (isTransitioning) return;
+  if (!url || url === '#') return;
 
-  const scrollY = window.scrollY;
-  const windowHeight = window.innerHeight;
-  const documentHeight = document.documentElement.scrollHeight;
-  const distanceFromBottom = documentHeight - (scrollY + windowHeight);
-  const distanceFromTop = scrollY;
-
-  // إظهار/إخفاء المؤشرات بناءً على القرب من الحواف
-  if (nextPage && nextHint) {
-    if (distanceFromBottom < 200) {
-      nextHint.classList.add('visible');
-    } else {
-      nextHint.classList.remove('visible');
-    }
-  }
-
-  if (prevPage && prevHint) {
-    if (distanceFromTop < 100 && scrollY > 0) {
-      prevHint.classList.add('visible');
-    } else {
-      prevHint.classList.remove('visible');
-    }
-  }
-}
-
-window.addEventListener('scroll', checkScrollEdges);
-checkScrollEdges();
-
-// ==================== الانتقال التلقائي بالعجلة ====================
-let wheelAccumulator = 0;
-let wheelTimeout = null;
-const WHEEL_THRESHOLD = 150; // كمية السكرول المطلوبة للتحفيز
-
-window.addEventListener('wheel', (e) => {
-  if (isTransitioning) {
-    e.preventDefault();
+  // الروابط الخارجية والاتصال - بدون انتقال
+  if (url.startsWith('http') || url.startsWith('tel:') || url.startsWith('mailto:')) {
+    window.location.href = url;
     return;
   }
 
-  const scrollY = window.scrollY;
-  const windowHeight = window.innerHeight;
-  const documentHeight = document.documentElement.scrollHeight;
-  const distanceFromBottom = documentHeight - (scrollY + windowHeight);
-  const distanceFromTop = scrollY;
+  isTransitioning = true;
 
-  // النزول للأسفل في أسفل الصفحة → الصفحة التالية
-  if (e.deltaY > 0 && distanceFromBottom < 5 && nextPage) {
-    wheelAccumulator += e.deltaY;
-    clearTimeout(wheelTimeout);
-    wheelTimeout = setTimeout(() => { wheelAccumulator = 0; }, 300);
-
-    if (wheelAccumulator > WHEEL_THRESHOLD) {
-      isTransitioning = true;
-      e.preventDefault();
-      navigateTo(nextPage.url);
-    }
+  // 1. المحتوى يطلع لتحت
+  const pageContent = document.querySelector('.page-content');
+  if (pageContent) {
+    pageContent.classList.add('leaving');
   }
-  // الطلوع للأعلى في أعلى الصفحة → الصفحة السابقة
-  else if (e.deltaY < 0 && distanceFromTop < 5 && prevPage) {
-    wheelAccumulator += Math.abs(e.deltaY);
-    clearTimeout(wheelTimeout);
-    wheelTimeout = setTimeout(() => { wheelAccumulator = 0; }, 300);
 
-    if (wheelAccumulator > WHEEL_THRESHOLD) {
-      isTransitioning = true;
-      e.preventDefault();
-      // عند الانتقال للصفحة السابقة، نفتحها في الأسفل
-      sessionStorage.setItem('scrollToBottom', 'true');
-      navigateTo(prevPage.url);
+  // 2. الستار ينزل من فوق
+  setTimeout(() => {
+    const curtain = document.getElementById('page-curtain');
+    if (curtain) {
+      curtain.classList.add('dropping');
     }
-  }
-}, { passive: false });
+  }, 200);
 
-// ==================== دعم اللمس (Touch) ====================
-let touchStartY = 0;
-let touchAccumulator = 0;
-let touchTimeout = null;
+  // 3. تحميل الصفحة الجديدة
+  setTimeout(() => {
+    window.location.href = url;
+  }, 700);
+}
 
-window.addEventListener('touchstart', (e) => {
-  touchStartY = e.touches[0].clientY;
-}, { passive: true });
-
-window.addEventListener('touchmove', (e) => {
-  if (isTransitioning) return;
-
-  const touchY = e.touches[0].clientY;
-  const delta = touchStartY - touchY;
-  touchStartY = touchY;
-
-  const scrollY = window.scrollY;
-  const windowHeight = window.innerHeight;
-  const documentHeight = document.documentElement.scrollHeight;
-  const distanceFromBottom = documentHeight - (scrollY + windowHeight);
-  const distanceFromTop = scrollY;
-
-  if (delta > 0 && distanceFromBottom < 5 && nextPage) {
-    touchAccumulator += delta;
-    clearTimeout(touchTimeout);
-    touchTimeout = setTimeout(() => { touchAccumulator = 0; }, 400);
-
-    if (touchAccumulator > 100) {
-      isTransitioning = true;
-      navigateTo(nextPage.url);
-    }
-  } else if (delta < 0 && distanceFromTop < 5 && prevPage) {
-    touchAccumulator += Math.abs(delta);
-    clearTimeout(touchTimeout);
-    touchTimeout = setTimeout(() => { touchAccumulator = 0; }, 400);
-
-    if (touchAccumulator > 100) {
-      isTransitioning = true;
-      sessionStorage.setItem('scrollToBottom', 'true');
-      navigateTo(prevPage.url);
-    }
-  }
-}, { passive: true });
-
-// ==================== فتح الصفحة من الأسفل (عند الرجوع) ====================
-window.addEventListener('DOMContentLoaded', () => {
-  if (sessionStorage.getItem('scrollToBottom') === 'true') {
-    sessionStorage.removeItem('scrollToBottom');
-    setTimeout(() => {
-      window.scrollTo({
-        top: document.documentElement.scrollHeight,
-        behavior: 'instant'
-      });
-    }, 100);
-  }
+// ==================== أزرار التنقل (السابق/التالي) ====================
+const currentPage = document.body.dataset.page || 'home';
+const currentIndex = PAGES_ORDER.findIndex(p => {
+  const slug = p.url.replace('.html', '');
+  return slug === currentPage || (currentPage === 'home' && p.url === 'index.html');
 });
+const nextPage = currentIndex >= 0 && currentIndex < PAGES_ORDER.length - 1 ? PAGES_ORDER[currentIndex + 1] : null;
+const prevPage = currentIndex > 0 ? PAGES_ORDER[currentIndex - 1] : null;
+
+// تحديث أزرار التنقل
+const prevBtn = document.querySelector('.page-nav-btn.prev');
+const nextBtn = document.querySelector('.page-nav-btn.next');
+
+if (prevBtn) {
+  if (prevPage) {
+    prevBtn.querySelector('.label-main').textContent = prevPage.label;
+    prevBtn.addEventListener('click', () => navigateTo(prevPage.url));
+  } else {
+    prevBtn.classList.add('disabled');
+    prevBtn.querySelector('.label-main').textContent = '—';
+  }
+}
+
+if (nextBtn) {
+  if (nextPage) {
+    nextBtn.querySelector('.label-main').textContent = nextPage.label;
+    nextBtn.addEventListener('click', () => navigateTo(nextPage.url));
+  } else {
+    nextBtn.classList.add('disabled');
+    nextBtn.querySelector('.label-main').textContent = '—';
+  }
+}
 
 // ==================== مؤشر الترتيب الجانبي - الضغط ====================
 document.querySelectorAll('.progress-dot').forEach((dot, index) => {
@@ -223,6 +123,8 @@ document.querySelectorAll('a[data-nav]').forEach(link => {
     const href = link.getAttribute('href');
     if (href && href !== '#' && !href.startsWith('http') && !href.startsWith('tel:') && !href.startsWith('mailto:')) {
       e.preventDefault();
+      // إغلاق قائمة الموبايل لو مفتوحة
+      if (mobileMenu) mobileMenu.classList.remove('open');
       navigateTo(href);
     }
   });

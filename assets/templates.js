@@ -52,9 +52,10 @@ const TEMPLATES = {
   </div>
 </div>`,
 
-  pageTransition: `
-<div id="page-transition">
-  <svg class="transition-snowflake" viewBox="0 0 100 100">
+  // ستار الانتقال - ينزل من فوق
+  curtain: `
+<div id="page-curtain">
+  <svg class="curtain-snowflake" viewBox="0 0 100 100">
     <g transform="translate(50,50)" stroke="currentColor" stroke-width="3" stroke-linecap="round" fill="none">
       <line x1="0" y1="-40" x2="0" y2="40"/>
       <line x1="-35" y1="-20" x2="35" y2="20"/>
@@ -69,7 +70,7 @@ const TEMPLATES = {
       </g>
     </g>
   </svg>
-  <div class="transition-text">جاري التحميل...</div>
+  <div class="curtain-text">جاري الانتقال...</div>
 </div>`,
 
   header: function(activePage) {
@@ -130,22 +131,27 @@ const TEMPLATES = {
     return `<div class="page-progress">${dots}</div>`;
   },
 
-  scrollHints: `
-<div class="prev-page-hint">
-  <div class="prev-page-hint-arrow">
-    <svg width="14" height="14" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" fill="none">
-      <path d="M5 15l7-7 7 7" stroke-linecap="round" stroke-linejoin="round"/>
+  // أزرار السابق والتالي في الزاوية اليمنى السفلى
+  navButtons: `
+<div class="page-nav-buttons">
+  <button class="page-nav-btn prev" type="button">
+    <svg width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" fill="none">
+      <path d="M9 5l7 7-7 7" stroke-linecap="round" stroke-linejoin="round"/>
     </svg>
-  </div>
-  <div class="prev-page-hint-label"></div>
-</div>
-<div class="next-page-hint">
-  <div class="next-page-hint-label"></div>
-  <div class="next-page-hint-arrow">
-    <svg width="14" height="14" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" fill="none">
-      <path d="M19 9l-7 7-7-7" stroke-linecap="round" stroke-linejoin="round"/>
+    <div class="label">
+      <span class="label-small">الصفحة السابقة</span>
+      <span class="label-main">—</span>
+    </div>
+  </button>
+  <button class="page-nav-btn next" type="button">
+    <div class="label">
+      <span class="label-small">الصفحة التالية</span>
+      <span class="label-main">—</span>
+    </div>
+    <svg width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" fill="none">
+      <path d="M15 19l-7-7 7-7" stroke-linecap="round" stroke-linejoin="round"/>
     </svg>
-  </div>
+  </button>
 </div>`,
 
   whatsapp: `
@@ -164,10 +170,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const slots = {
     'slot-loader': TEMPLATES.loader,
-    'slot-transition': TEMPLATES.pageTransition,
+    'slot-curtain': TEMPLATES.curtain,
     'slot-header': TEMPLATES.header(activePage),
     'slot-progress': TEMPLATES.progressBar(activeIndex),
-    'slot-hints': TEMPLATES.scrollHints,
+    'slot-nav-buttons': TEMPLATES.navButtons,
     'slot-whatsapp': TEMPLATES.whatsapp,
   };
 
